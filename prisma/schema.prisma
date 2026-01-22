@@ -1,0 +1,49 @@
+// Prisma Schema for InternHunt
+
+generator client {
+  provider = "prisma-client-js"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String   @id @default(cuid())
+  email         String   @unique
+  name          String
+  password      String
+  avatar        String?
+  bio           String?
+  location      String?
+  phone         String?
+  
+  // Coding Profiles
+  github        String?
+  linkedin      String?
+  portfolio     String?
+  leetcode      String?
+  codeforces    String?
+  
+  isVerified    Boolean  @default(false)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  
+  otps          Otp[]
+}
+
+model Otp {
+  id        String   @id @default(cuid())
+  code      String
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type      String   @default("verification") // verification, login, reset
+  expiresAt DateTime
+  used      Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+  @@index([code, userId])
+}
