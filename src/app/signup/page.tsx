@@ -99,24 +99,24 @@ export default function SignupPage() {
         <div className="absolute bottom-1/4 left-1/4 w-96 h-96 bg-pink-500/10 rounded-full blur-3xl" />
       </div>
 
-      <div className="w-full max-w-4xl">
-        <div className="grid md:grid-cols-2 gap-8 items-start">
+      <div className="w-full max-w-5xl">
+        <div className="grid md:grid-cols-2 gap-12 items-center">
           {/* Left Side - Features */}
-          <div className="hidden md:block sticky top-24">
-            <h2 className="text-3xl font-bold mb-4">
+          <div className="hidden md:flex flex-col justify-center">
+            <h2 className="text-4xl font-bold mb-4">
               Start Your <span className="gradient-text">Career Journey</span>
             </h2>
-            <p className="text-muted-foreground mb-8">
+            <p className="text-muted-foreground mb-8 text-lg">
               Join thousands of job seekers who have found their dream careers
               through InternHunt.
             </p>
-            <ul className="space-y-4">
+            <ul className="space-y-5">
               {features.map((feature, index) => (
-                <li key={index} className="flex items-center gap-3">
-                  <div className="w-6 h-6 rounded-full gradient-bg flex items-center justify-center">
-                    <CheckCircle className="w-4 h-4 text-white" />
+                <li key={index} className="flex items-center gap-4">
+                  <div className="w-8 h-8 rounded-full gradient-bg flex items-center justify-center flex-shrink-0">
+                    <CheckCircle className="w-5 h-5 text-white" />
                   </div>
-                  <span className="text-muted-foreground">{feature}</span>
+                  <span className="text-muted-foreground text-lg">{feature}</span>
                 </li>
               ))}
             </ul>
@@ -131,18 +131,18 @@ export default function SignupPage() {
               </p>
             </div>
 
-            <div className="glass rounded-2xl p-8">
+            <div className="bg-card/50 backdrop-blur-xl border border-border rounded-2xl p-8 shadow-xl">
               {error && (
-                <div className="mb-4 p-3 rounded-lg bg-red-500/10 border border-red-500/20 text-red-500 text-sm">
+                <div className="mb-6 p-4 rounded-xl bg-red-500/10 border border-red-500/20 text-red-400 text-sm">
                   {error}
                 </div>
               )}
 
-              <form onSubmit={handleSubmit} className="space-y-4">
+              <form onSubmit={handleSubmit} className="space-y-5">
                 {/* Full Name */}
                 <div>
                   <label htmlFor="name" className="block text-sm font-medium mb-2">
-                    Full Name *
+                    Full Name <span className="text-red-400">*</span>
                   </label>
                   <div className="relative">
                     <User className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
@@ -152,7 +152,7 @@ export default function SignupPage() {
                       value={formData.name}
                       onChange={(e) => updateFormData("name", e.target.value)}
                       placeholder="John Doe"
-                      className="w-full pl-12 pr-4 py-3 rounded-xl bg-background border border-border focus:border-purple-500 focus:ring-1 focus:ring-purple-500 outline-none transition-all"
+                      className="w-full pl-12 pr-4 py-3.5 rounded-xl bg-background/50 border border-border focus:border-purple-500 focus:ring-2 focus:ring-purple-500/20 outline-none transition-all"
                       required
                     />
                   </div>
@@ -161,7 +161,7 @@ export default function SignupPage() {
                 {/* Email */}
                 <div>
                   <label htmlFor="email" className="block text-sm font-medium mb-2">
-                    Email *
+                    Email <span className="text-red-400">*</span>
                   </label>
                   <div className="relative">
                     <Mail className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
@@ -171,7 +171,7 @@ export default function SignupPage() {
                       value={formData.email}
                       onChange={(e) => updateFormData("email", e.target.value)}
                       placeholder="you@example.com"
-                      className="w-full pl-12 pr-4 py-3 rounded-xl bg-background border border-border focus:border-purple-500 focus:ring-1 focus:ring-purple-500 outline-none transition-all"
+                      className="w-full pl-12 pr-4 py-3.5 rounded-xl bg-background/50 border border-border focus:border-purple-500 focus:ring-2 focus:ring-purple-500/20 outline-none transition-all"
                       required
                     />
                   </div>
@@ -180,7 +180,7 @@ export default function SignupPage() {
                 {/* Password */}
                 <div>
                   <label htmlFor="password" className="block text-sm font-medium mb-2">
-                    Password *
+                    Password <span className="text-red-400">*</span>
                   </label>
                   <div className="relative">
                     <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
@@ -190,7 +190,7 @@ export default function SignupPage() {
                       value={formData.password}
                       onChange={(e) => updateFormData("password", e.target.value)}
                       placeholder="Create a strong password"
-                      className="w-full pl-12 pr-12 py-3 rounded-xl bg-background border border-border focus:border-purple-500 focus:ring-1 focus:ring-purple-500 outline-none transition-all"
+                      className="w-full pl-12 pr-12 py-3.5 rounded-xl bg-background/50 border border-border focus:border-purple-500 focus:ring-2 focus:ring-purple-500/20 outline-none transition-all"
                       required
                       minLength={6}
                     />
@@ -208,7 +208,7 @@ export default function SignupPage() {
                         {[1, 2, 3].map((level) => (
                           <div
                             key={level}
-                            className={`h-1 flex-1 rounded-full transition-colors ${
+                            className={`h-1.5 flex-1 rounded-full transition-colors ${
                               level <= passwordStrength.strength
                                 ? passwordStrength.strength === 1
                                   ? "bg-red-500"
@@ -221,8 +221,8 @@ export default function SignupPage() {
                         ))}
                       </div>
                       <span className={`text-xs ${
-                        passwordStrength.strength === 1 ? "text-red-500" :
-                        passwordStrength.strength === 2 ? "text-yellow-500" : "text-green-500"
+                        passwordStrength.strength === 1 ? "text-red-400" :
+                        passwordStrength.strength === 2 ? "text-yellow-400" : "text-green-400"
                       }`}>
                         {passwordStrength.label}
                       </span>
@@ -243,7 +243,7 @@ export default function SignupPage() {
                       value={formData.phone}
                       onChange={(e) => updateFormData("phone", e.target.value)}
                       placeholder="+91 9876543210"
-                      className="w-full pl-12 pr-4 py-3 rounded-xl bg-background border border-border focus:border-purple-500 focus:ring-1 focus:ring-purple-500 outline-none transition-all"
+                      className="w-full pl-12 pr-4 py-3.5 rounded-xl bg-background/50 border border-border focus:border-purple-500 focus:ring-2 focus:ring-purple-500/20 outline-none transition-all"
                     />
                   </div>
                 </div>
@@ -252,7 +252,7 @@ export default function SignupPage() {
                 <button
                   type="button"
                   onClick={() => setShowOptional(!showOptional)}
-                  className="flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors"
+                  className="flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors py-2"
                 >
                   {showOptional ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
                   Add coding profiles (optional)
@@ -260,106 +260,90 @@ export default function SignupPage() {
 
                 {/* Optional Profile Fields */}
                 {showOptional && (
-                  <div className="space-y-4 pt-2 animate-fade-in">
-                    {/* GitHub */}
-                    <div>
-                      <label htmlFor="github" className="block text-sm font-medium mb-2">
-                        GitHub Profile
-                      </label>
-                      <div className="relative">
-                        <Github className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
-                        <input
-                          type="url"
-                          id="github"
-                          value={formData.github}
-                          onChange={(e) => updateFormData("github", e.target.value)}
-                          placeholder="https://github.com/username"
-                          className="w-full pl-12 pr-4 py-3 rounded-xl bg-background border border-border focus:border-purple-500 focus:ring-1 focus:ring-purple-500 outline-none transition-all"
-                        />
+                  <div className="space-y-4 pt-2 animate-fade-in border-t border-border pt-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      {/* GitHub */}
+                      <div>
+                        <label htmlFor="github" className="block text-sm font-medium mb-2">
+                          GitHub
+                        </label>
+                        <div className="relative">
+                          <Github className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
+                          <input
+                            type="url"
+                            id="github"
+                            value={formData.github}
+                            onChange={(e) => updateFormData("github", e.target.value)}
+                            placeholder="github.com/username"
+                            className="w-full pl-12 pr-4 py-3 rounded-xl bg-background/50 border border-border focus:border-purple-500 outline-none transition-all text-sm"
+                          />
+                        </div>
                       </div>
-                    </div>
 
-                    {/* LinkedIn */}
-                    <div>
-                      <label htmlFor="linkedin" className="block text-sm font-medium mb-2">
-                        LinkedIn Profile
-                      </label>
-                      <div className="relative">
-                        <Linkedin className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
-                        <input
-                          type="url"
-                          id="linkedin"
-                          value={formData.linkedin}
-                          onChange={(e) => updateFormData("linkedin", e.target.value)}
-                          placeholder="https://linkedin.com/in/username"
-                          className="w-full pl-12 pr-4 py-3 rounded-xl bg-background border border-border focus:border-purple-500 focus:ring-1 focus:ring-purple-500 outline-none transition-all"
-                        />
+                      {/* LinkedIn */}
+                      <div>
+                        <label htmlFor="linkedin" className="block text-sm font-medium mb-2">
+                          LinkedIn
+                        </label>
+                        <div className="relative">
+                          <Linkedin className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
+                          <input
+                            type="url"
+                            id="linkedin"
+                            value={formData.linkedin}
+                            onChange={(e) => updateFormData("linkedin", e.target.value)}
+                            placeholder="linkedin.com/in/username"
+                            className="w-full pl-12 pr-4 py-3 rounded-xl bg-background/50 border border-border focus:border-purple-500 outline-none transition-all text-sm"
+                          />
+                        </div>
                       </div>
-                    </div>
 
-                    {/* Portfolio */}
-                    <div>
-                      <label htmlFor="portfolio" className="block text-sm font-medium mb-2">
-                        Portfolio Website
-                      </label>
-                      <div className="relative">
-                        <Globe className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
-                        <input
-                          type="url"
-                          id="portfolio"
-                          value={formData.portfolio}
-                          onChange={(e) => updateFormData("portfolio", e.target.value)}
-                          placeholder="https://yourportfolio.com"
-                          className="w-full pl-12 pr-4 py-3 rounded-xl bg-background border border-border focus:border-purple-500 focus:ring-1 focus:ring-purple-500 outline-none transition-all"
-                        />
+                      {/* Portfolio */}
+                      <div>
+                        <label htmlFor="portfolio" className="block text-sm font-medium mb-2">
+                          Portfolio
+                        </label>
+                        <div className="relative">
+                          <Globe className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
+                          <input
+                            type="url"
+                            id="portfolio"
+                            value={formData.portfolio}
+                            onChange={(e) => updateFormData("portfolio", e.target.value)}
+                            placeholder="yourportfolio.com"
+                            className="w-full pl-12 pr-4 py-3 rounded-xl bg-background/50 border border-border focus:border-purple-500 outline-none transition-all text-sm"
+                          />
+                        </div>
                       </div>
-                    </div>
 
-                    {/* LeetCode */}
-                    <div>
-                      <label htmlFor="leetcode" className="block text-sm font-medium mb-2">
-                        LeetCode Profile
-                      </label>
-                      <div className="relative">
-                        <Code className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
-                        <input
-                          type="url"
-                          id="leetcode"
-                          value={formData.leetcode}
-                          onChange={(e) => updateFormData("leetcode", e.target.value)}
-                          placeholder="https://leetcode.com/username"
-                          className="w-full pl-12 pr-4 py-3 rounded-xl bg-background border border-border focus:border-purple-500 focus:ring-1 focus:ring-purple-500 outline-none transition-all"
-                        />
-                      </div>
-                    </div>
-
-                    {/* Codeforces */}
-                    <div>
-                      <label htmlFor="codeforces" className="block text-sm font-medium mb-2">
-                        Codeforces Profile
-                      </label>
-                      <div className="relative">
-                        <Code className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
-                        <input
-                          type="url"
-                          id="codeforces"
-                          value={formData.codeforces}
-                          onChange={(e) => updateFormData("codeforces", e.target.value)}
-                          placeholder="https://codeforces.com/profile/username"
-                          className="w-full pl-12 pr-4 py-3 rounded-xl bg-background border border-border focus:border-purple-500 focus:ring-1 focus:ring-purple-500 outline-none transition-all"
-                        />
+                      {/* LeetCode */}
+                      <div>
+                        <label htmlFor="leetcode" className="block text-sm font-medium mb-2">
+                          LeetCode
+                        </label>
+                        <div className="relative">
+                          <Code className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
+                          <input
+                            type="url"
+                            id="leetcode"
+                            value={formData.leetcode}
+                            onChange={(e) => updateFormData("leetcode", e.target.value)}
+                            placeholder="leetcode.com/username"
+                            className="w-full pl-12 pr-4 py-3 rounded-xl bg-background/50 border border-border focus:border-purple-500 outline-none transition-all text-sm"
+                          />
+                        </div>
                       </div>
                     </div>
                   </div>
                 )}
 
                 {/* Terms Checkbox */}
-                <label className="flex items-start gap-3 cursor-pointer">
+                <label className="flex items-start gap-3 cursor-pointer py-2">
                   <input
                     type="checkbox"
                     checked={formData.agreeTerms}
                     onChange={(e) => updateFormData("agreeTerms", e.target.checked)}
-                    className="mt-1 w-4 h-4 rounded border-border text-purple-500 focus:ring-purple-500"
+                    className="mt-0.5 w-5 h-5 rounded border-border text-purple-500 focus:ring-purple-500 bg-background/50"
                     required
                   />
                   <span className="text-sm text-muted-foreground">
@@ -378,7 +362,7 @@ export default function SignupPage() {
                 <button
                   type="submit"
                   disabled={isLoading || !formData.agreeTerms}
-                  className="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-xl gradient-bg text-white font-semibold hover:opacity-90 transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="w-full flex items-center justify-center gap-2 py-4 px-4 rounded-xl gradient-bg text-white font-semibold hover:opacity-90 transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed shadow-lg shadow-purple-500/25"
                 >
                   {isLoading ? (
                     <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
