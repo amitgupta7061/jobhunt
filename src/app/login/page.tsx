@@ -22,19 +22,38 @@ export default function LoginPage() {
   const [error, setError] = useState("");
 
   const router = useRouter();
-  const { login } = useAuth();
+  const { refreshUser } = useAuth();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsLoading(true);
     setError("");
 
-    const result = await login(email, password);
+    try {
+      const res = await fetch("/api/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, password }),
+      });
 
-    if (result.requiresOtp) {
-      router.push(`/verify-otp?email=${encodeURIComponent(email)}&type=login`);
-    } else if (result.error) {
-      setError(result.error);
+      const result = await res.json();
+
+      if (!res.ok) {
+        if (result.requiresVerification) {
+          // Redirect to verify page if not verified
+          router.push(`/verify-otp?email=${encodeURIComponent(result.email)}&type=verification`);
+          return;
+        }
+        setError(result.error || "Login failed");
+        setIsLoading(false);
+        return;
+      }
+
+      // Login successful - refresh user and redirect
+      await refreshUser();
+      router.push("/profile");
+    } catch {
+      setError("Something went wrong");
     }
 
     setIsLoading(false);

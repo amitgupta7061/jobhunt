@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
-import { verifyPassword, generateOtp, getOtpExpiry } from "@/lib/auth";
-import { sendOtpEmail } from "@/lib/email";
+import { verifyPassword, createToken, setAuthCookie } from "@/lib/auth";
 
 export async function POST(request: NextRequest) {
     try {
@@ -39,61 +38,28 @@ export async function POST(request: NextRequest) {
 
         // Check if user is verified
         if (!user.isVerified) {
-            // Generate new verification OTP
-            const otp = generateOtp();
-            await prisma.otp.create({
-                data: {
-                    code: otp,
-                    userId: user.id,
-                    type: "verification",
-                    expiresAt: getOtpExpiry(),
-                },
-            });
-
-            try {
-                await sendOtpEmail(email, otp, "verification");
-            } catch (emailError) {
-                console.error("Failed to send OTP email:", emailError);
-            }
-
             return NextResponse.json(
                 {
                     error: "Please verify your email first",
                     requiresVerification: true,
-                    userId: user.id,
                     email: user.email,
                 },
                 { status: 403 }
             );
         }
 
-        // Generate login OTP for 2FA
-        const otp = generateOtp();
-        await prisma.otp.create({
-            data: {
-                code: otp,
-                userId: user.id,
-                type: "login",
-                expiresAt: getOtpExpiry(),
-            },
-        });
+        // Create JWT token directly (no OTP for login)
+        const token = await createToken(user.id);
 
-        // Send OTP email
-        try {
-            await sendOtpEmail(email, otp, "login");
-        } catch (emailError) {
-            console.error("Failed to send OTP email:", emailError);
-            return NextResponse.json(
-                { error: "Failed to send verification code. Please try again." },
-                { status: 500 }
-            );
-        }
+        // Set auth cookie
+        await setAuthCookie(token);
+
+        // Return user data (without password)
+        const { password: _, ...userWithoutPassword } = user;
 
         return NextResponse.json({
-            message: "Verification code sent to your email",
-            userId: user.id,
-            email: user.email,
-            requiresOtp: true,
+            message: "Login successful",
+            user: userWithoutPassword,
         });
     } catch (error) {
         console.error("Login error:", error);

@@ -8,11 +8,9 @@ import {
   Mail,
   MapPin,
   Calendar,
-  Briefcase,
   Bookmark,
   Clock,
   Settings,
-  Edit,
   Camera,
   ExternalLink,
   CheckCircle,
@@ -25,6 +23,7 @@ import {
   Code,
   Phone,
   Save,
+  Loader2,
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { JobCard } from "@/components/JobCard";
@@ -63,14 +62,79 @@ const getStatusConfig = (status: string) => {
 
 export default function ProfilePage() {
   const [activeTab, setActiveTab] = useState("overview");
-  const { user, isLoading } = useAuth();
+  const { user, isLoading, refreshUser } = useAuth();
   const router = useRouter();
+
+  // Settings form state
+  const [formData, setFormData] = useState({
+    name: "",
+    bio: "",
+    location: "",
+    phone: "",
+    github: "",
+    linkedin: "",
+    portfolio: "",
+    leetcode: "",
+    codeforces: "",
+  });
+  const [isSaving, setIsSaving] = useState(false);
+  const [saveMessage, setSaveMessage] = useState<{ type: "success" | "error"; text: string } | null>(null);
+
+  // Initialize form with user data
+  useEffect(() => {
+    if (user) {
+      setFormData({
+        name: user.name || "",
+        bio: user.bio || "",
+        location: user.location || "",
+        phone: user.phone || "",
+        github: user.github || "",
+        linkedin: user.linkedin || "",
+        portfolio: user.portfolio || "",
+        leetcode: user.leetcode || "",
+        codeforces: user.codeforces || "",
+      });
+    }
+  }, [user]);
 
   useEffect(() => {
     if (!isLoading && !user) {
       router.push("/login");
     }
   }, [user, isLoading, router]);
+
+  const handleSaveSettings = async () => {
+    setIsSaving(true);
+    setSaveMessage(null);
+
+    try {
+      const res = await fetch("/api/auth/me", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(formData),
+      });
+
+      const result = await res.json();
+
+      if (!res.ok) {
+        setSaveMessage({ type: "error", text: result.error || "Failed to save changes" });
+      } else {
+        setSaveMessage({ type: "success", text: "Profile updated successfully!" });
+        await refreshUser();
+        // Auto-hide success message after 3 seconds
+        setTimeout(() => setSaveMessage(null), 3000);
+      }
+    } catch {
+      setSaveMessage({ type: "error", text: "Something went wrong" });
+    }
+
+    setIsSaving(false);
+  };
+
+  const updateFormData = (field: string, value: string) => {
+    setFormData((prev) => ({ ...prev, [field]: value }));
+    setSaveMessage(null);
+  };
 
   if (isLoading) {
     return (
@@ -296,29 +360,68 @@ export default function ProfilePage() {
           {activeTab === "settings" && (
             <div className="glass rounded-2xl p-6">
               <h2 className="text-lg font-semibold mb-6">Account Settings</h2>
+              
+              {saveMessage && (
+                <div className={`mb-6 p-4 rounded-xl ${
+                  saveMessage.type === "success" 
+                    ? "bg-green-500/10 border border-green-500/20 text-green-400" 
+                    : "bg-red-500/10 border border-red-500/20 text-red-400"
+                }`}>
+                  {saveMessage.text}
+                </div>
+              )}
+
               <div className="space-y-6">
                 <div>
                   <h3 className="font-medium mb-4">Profile Information</h3>
                   <div className="grid sm:grid-cols-2 gap-4">
                     <div>
                       <label className="block text-sm text-muted-foreground mb-2">Full Name</label>
-                      <input type="text" defaultValue={user.name} className="w-full px-4 py-3 rounded-xl bg-background border border-border focus:border-purple-500 outline-none" />
+                      <input 
+                        type="text" 
+                        value={formData.name} 
+                        onChange={(e) => updateFormData("name", e.target.value)}
+                        className="w-full px-4 py-3 rounded-xl bg-background border border-border focus:border-purple-500 outline-none" 
+                      />
                     </div>
                     <div>
                       <label className="block text-sm text-muted-foreground mb-2">Email</label>
-                      <input type="email" defaultValue={user.email} disabled className="w-full px-4 py-3 rounded-xl bg-background border border-border opacity-50 cursor-not-allowed" />
+                      <input 
+                        type="email" 
+                        value={user.email} 
+                        disabled 
+                        className="w-full px-4 py-3 rounded-xl bg-background border border-border opacity-50 cursor-not-allowed" 
+                      />
                     </div>
                     <div>
                       <label className="block text-sm text-muted-foreground mb-2">Location</label>
-                      <input type="text" defaultValue={user.location || ""} placeholder="e.g. San Francisco, CA" className="w-full px-4 py-3 rounded-xl bg-background border border-border focus:border-purple-500 outline-none" />
+                      <input 
+                        type="text" 
+                        value={formData.location} 
+                        onChange={(e) => updateFormData("location", e.target.value)}
+                        placeholder="e.g. San Francisco, CA" 
+                        className="w-full px-4 py-3 rounded-xl bg-background border border-border focus:border-purple-500 outline-none" 
+                      />
                     </div>
                     <div>
                       <label className="block text-sm text-muted-foreground mb-2">Phone</label>
-                      <input type="tel" defaultValue={user.phone || ""} placeholder="+91 9876543210" className="w-full px-4 py-3 rounded-xl bg-background border border-border focus:border-purple-500 outline-none" />
+                      <input 
+                        type="tel" 
+                        value={formData.phone} 
+                        onChange={(e) => updateFormData("phone", e.target.value)}
+                        placeholder="+91 9876543210" 
+                        className="w-full px-4 py-3 rounded-xl bg-background border border-border focus:border-purple-500 outline-none" 
+                      />
                     </div>
                     <div className="sm:col-span-2">
                       <label className="block text-sm text-muted-foreground mb-2">Bio</label>
-                      <textarea defaultValue={user.bio || ""} placeholder="Tell us about yourself..." rows={3} className="w-full px-4 py-3 rounded-xl bg-background border border-border focus:border-purple-500 outline-none resize-none" />
+                      <textarea 
+                        value={formData.bio} 
+                        onChange={(e) => updateFormData("bio", e.target.value)}
+                        placeholder="Tell us about yourself..." 
+                        rows={3} 
+                        className="w-full px-4 py-3 rounded-xl bg-background border border-border focus:border-purple-500 outline-none resize-none" 
+                      />
                     </div>
                   </div>
                 </div>
@@ -328,27 +431,59 @@ export default function ProfilePage() {
                   <div className="grid sm:grid-cols-2 gap-4">
                     <div>
                       <label className="block text-sm text-muted-foreground mb-2">GitHub</label>
-                      <input type="url" defaultValue={user.github || ""} placeholder="https://github.com/username" className="w-full px-4 py-3 rounded-xl bg-background border border-border focus:border-purple-500 outline-none" />
+                      <input 
+                        type="url" 
+                        value={formData.github} 
+                        onChange={(e) => updateFormData("github", e.target.value)}
+                        placeholder="https://github.com/username" 
+                        className="w-full px-4 py-3 rounded-xl bg-background border border-border focus:border-purple-500 outline-none" 
+                      />
                     </div>
                     <div>
                       <label className="block text-sm text-muted-foreground mb-2">LinkedIn</label>
-                      <input type="url" defaultValue={user.linkedin || ""} placeholder="https://linkedin.com/in/username" className="w-full px-4 py-3 rounded-xl bg-background border border-border focus:border-purple-500 outline-none" />
+                      <input 
+                        type="url" 
+                        value={formData.linkedin} 
+                        onChange={(e) => updateFormData("linkedin", e.target.value)}
+                        placeholder="https://linkedin.com/in/username" 
+                        className="w-full px-4 py-3 rounded-xl bg-background border border-border focus:border-purple-500 outline-none" 
+                      />
                     </div>
                     <div>
                       <label className="block text-sm text-muted-foreground mb-2">Portfolio</label>
-                      <input type="url" defaultValue={user.portfolio || ""} placeholder="https://yourportfolio.com" className="w-full px-4 py-3 rounded-xl bg-background border border-border focus:border-purple-500 outline-none" />
+                      <input 
+                        type="url" 
+                        value={formData.portfolio} 
+                        onChange={(e) => updateFormData("portfolio", e.target.value)}
+                        placeholder="https://yourportfolio.com" 
+                        className="w-full px-4 py-3 rounded-xl bg-background border border-border focus:border-purple-500 outline-none" 
+                      />
                     </div>
                     <div>
                       <label className="block text-sm text-muted-foreground mb-2">LeetCode</label>
-                      <input type="url" defaultValue={user.leetcode || ""} placeholder="https://leetcode.com/username" className="w-full px-4 py-3 rounded-xl bg-background border border-border focus:border-purple-500 outline-none" />
+                      <input 
+                        type="url" 
+                        value={formData.leetcode} 
+                        onChange={(e) => updateFormData("leetcode", e.target.value)}
+                        placeholder="https://leetcode.com/username" 
+                        className="w-full px-4 py-3 rounded-xl bg-background border border-border focus:border-purple-500 outline-none" 
+                      />
                     </div>
                   </div>
                 </div>
 
                 <div className="pt-6 border-t border-border">
-                  <button className="flex items-center gap-2 px-6 py-3 rounded-xl gradient-bg text-white font-medium hover:opacity-90 transition-opacity">
-                    <Save className="w-4 h-4" />
-                    Save Changes
+                  <button 
+                    onClick={handleSaveSettings}
+                    disabled={isSaving}
+                    className="flex items-center gap-2 px-6 py-3 rounded-xl gradient-bg text-white font-medium hover:opacity-90 transition-opacity disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    {isSaving ? (
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                    ) : (
+                      <Save className="w-4 h-4" />
+                    )}
+                    {isSaving ? "Saving..." : "Save Changes"}
                   </button>
                 </div>
               </div>
