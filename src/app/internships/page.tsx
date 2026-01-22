@@ -1,234 +1,362 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useState, useEffect } from "react";
 import {
   Search,
   MapPin,
-  SlidersHorizontal,
-  X,
-  Clock,
-  DollarSign,
   GraduationCap,
+  Filter,
+  X,
+  Loader2,
+  RefreshCw,
 } from "lucide-react";
-import { JobCard } from "@/components/JobCard";
-import { internshipsData, locations, companies } from "@/data/jobs";
 
-const durations = ["1-3 months", "3-6 months", "6+ months"];
+interface Job {
+  id: string;
+  title: string;
+  company: string;
+  location: string;
+  type: string;
+  salary: string | null;
+  description: string | null;
+  url: string;
+  source: string;
+  logo: string | null;
+  skills: string[];
+  postedAt: string;
+}
+
+const sources = ["internshala", "indeed"];
+
+const sourceEmoji: Record<string, string> = {
+  internshala: "🎓",
+  indeed: "💼",
+  linkedin: "🔗",
+  naukri: "📋",
+};
 
 export default function InternshipsPage() {
-  const [searchQuery, setSearchQuery] = useState("");
-  const [locationFilter, setLocationFilter] = useState("");
-  const [companyFilter, setCompanyFilter] = useState("");
+  const [internships, setInternships] = useState<Job[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState("");
+  
+  // Filters
+  const [search, setSearch] = useState("");
+  const [selectedSources, setSelectedSources] = useState<string[]>([]);
+  const [location, setLocation] = useState("");
   const [showFilters, setShowFilters] = useState(false);
+  
+  // Pagination
+  const [page, setPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
+  const [total, setTotal] = useState(0);
 
-  // Filter internships based on search and filters
-  const filteredInternships = useMemo(() => {
-    return internshipsData.filter((job) => {
-      const matchesSearch =
-        searchQuery === "" ||
-        job.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        job.company.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        job.tags.some((tag) =>
-          tag.toLowerCase().includes(searchQuery.toLowerCase())
-        );
+  const fetchInternships = async () => {
+    setIsLoading(true);
+    setError("");
 
-      const matchesLocation =
-        locationFilter === "" ||
-        job.location.toLowerCase().includes(locationFilter.toLowerCase()) ||
-        (locationFilter === "Remote" && job.tags.includes("Remote"));
+    try {
+      const params = new URLSearchParams();
+      params.set("type", "Internship"); // Only internships
+      if (search) params.set("search", search);
+      if (selectedSources.length) params.set("source", selectedSources.join(","));
+      if (location) params.set("location", location);
+      params.set("page", page.toString());
+      params.set("limit", "20");
 
-      const matchesCompany = companyFilter === "" || job.company === companyFilter;
+      const res = await fetch(`/api/jobs?${params}`);
+      const data = await res.json();
 
-      return matchesSearch && matchesLocation && matchesCompany;
-    });
-  }, [searchQuery, locationFilter, companyFilter]);
+      if (!res.ok) {
+        throw new Error(data.error || "Failed to fetch internships");
+      }
 
-  const clearFilters = () => {
-    setSearchQuery("");
-    setLocationFilter("");
-    setCompanyFilter("");
+      setInternships(data.jobs);
+      setTotalPages(data.pagination.totalPages);
+      setTotal(data.pagination.total);
+    } catch (e: any) {
+      setError(e.message || "Something went wrong");
+    }
+
+    setIsLoading(false);
   };
 
-  const hasActiveFilters = searchQuery || locationFilter || companyFilter;
+  useEffect(() => {
+    fetchInternships();
+  }, [page]);
+
+  const handleSearch = (e: React.FormEvent) => {
+    e.preventDefault();
+    setPage(1);
+    fetchInternships();
+  };
+
+  const toggleSource = (source: string) => {
+    setSelectedSources((prev) =>
+      prev.includes(source) ? prev.filter((s) => s !== source) : [...prev, source]
+    );
+  };
+
+  const clearFilters = () => {
+    setSearch("");
+    setSelectedSources([]);
+    setLocation("");
+    setPage(1);
+  };
+
+  const applyFilters = () => {
+    setPage(1);
+    fetchInternships();
+    setShowFilters(false);
+  };
+
+  const getTimeAgo = (dateString: string) => {
+    const date = new Date(dateString);
+    const now = new Date();
+    const diff = now.getTime() - date.getTime();
+    const hours = Math.floor(diff / (1000 * 60 * 60));
+    
+    if (hours < 1) return "Just now";
+    if (hours < 24) return `${hours}h ago`;
+    return `${Math.floor(hours / 24)}d ago`;
+  };
 
   return (
     <div className="min-h-screen py-8">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Header */}
-        <div className="mb-8">
-          <div className="flex items-center gap-3 mb-2">
-            <div className="p-2 rounded-lg gradient-bg">
-              <GraduationCap className="w-6 h-6 text-white" />
-            </div>
-            <h1 className="text-3xl font-bold">
-              Find <span className="gradient-text">Internships</span>
-            </h1>
-          </div>
-          <p className="text-muted-foreground">
-            Kickstart your career with {internshipsData.length}+ internship
-            opportunities
+        <div className="text-center mb-8">
+          <h1 className="text-4xl font-bold mb-4">
+            Find Your Dream <span className="gradient-text">Internship</span>
+          </h1>
+          <p className="text-muted-foreground text-lg">
+            {total > 0 ? `${total} internships from the last 24 hours` : "Kickstart your career with amazing opportunities"}
           </p>
         </div>
 
-        {/* Stats Cards */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
-          <div className="p-4 rounded-xl bg-card border border-border">
-            <div className="text-2xl font-bold gradient-text">
-              {internshipsData.length}
-            </div>
-            <div className="text-sm text-muted-foreground">Open Positions</div>
-          </div>
-          <div className="p-4 rounded-xl bg-card border border-border">
-            <div className="text-2xl font-bold gradient-text">
-              ${Math.round(internshipsData.reduce((acc, job) => acc + parseInt(job.salary.replace(/[^0-9]/g, "")), 0) / internshipsData.length / 1000)}k
-            </div>
-            <div className="text-sm text-muted-foreground">Avg. Stipend</div>
-          </div>
-          <div className="p-4 rounded-xl bg-card border border-border">
-            <div className="text-2xl font-bold gradient-text">
-              {new Set(internshipsData.map((j) => j.company)).size}
-            </div>
-            <div className="text-sm text-muted-foreground">Companies</div>
-          </div>
-          <div className="p-4 rounded-xl bg-card border border-border">
-            <div className="text-2xl font-bold gradient-text">24h</div>
-            <div className="text-sm text-muted-foreground">Avg. Response</div>
-          </div>
-        </div>
-
-        {/* Search and Filters */}
-        <div className="glass rounded-2xl p-4 mb-8">
-          <div className="flex flex-col lg:flex-row gap-4">
-            {/* Search Input */}
-            <div className="flex-1 flex items-center gap-3 bg-background rounded-xl px-4 py-3">
-              <Search className="w-5 h-5 text-muted-foreground" />
+        {/* Search Bar */}
+        <form onSubmit={handleSearch} className="mb-6">
+          <div className="flex flex-col sm:flex-row gap-3">
+            <div className="flex-1 relative">
+              <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
               <input
                 type="text"
-                placeholder="Search internships, companies, or skills..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="flex-1 bg-transparent outline-none text-foreground placeholder:text-muted-foreground"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Search internships, companies, skills..."
+                className="w-full pl-12 pr-4 py-3.5 rounded-xl bg-card border border-border focus:border-purple-500 outline-none"
               />
-              {searchQuery && (
-                <button
-                  onClick={() => setSearchQuery("")}
-                  className="p-1 hover:bg-secondary rounded-full transition-colors"
-                >
-                  <X className="w-4 h-4 text-muted-foreground" />
-                </button>
-              )}
             </div>
-
-            {/* Location Filter */}
-            <div className="lg:w-64 flex items-center gap-3 bg-background rounded-xl px-4 py-3">
-              <MapPin className="w-5 h-5 text-muted-foreground" />
-              <select
-                value={locationFilter}
-                onChange={(e) => setLocationFilter(e.target.value)}
-                className="flex-1 bg-transparent outline-none text-foreground cursor-pointer"
-              >
-                <option value="">All Locations</option>
-                {locations.map((location) => (
-                  <option key={location} value={location}>
-                    {location}
-                  </option>
-                ))}
-              </select>
+            <div className="relative">
+              <MapPin className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
+              <input
+                type="text"
+                value={location}
+                onChange={(e) => setLocation(e.target.value)}
+                placeholder="Location"
+                className="w-full sm:w-48 pl-12 pr-4 py-3.5 rounded-xl bg-card border border-border focus:border-purple-500 outline-none"
+              />
             </div>
-
-            {/* Company Filter (Desktop) */}
-            <div className="hidden lg:flex items-center gap-3 bg-background rounded-xl px-4 py-3">
-              <select
-                value={companyFilter}
-                onChange={(e) => setCompanyFilter(e.target.value)}
-                className="bg-transparent outline-none text-foreground cursor-pointer"
-              >
-                <option value="">All Companies</option>
-                {companies.map((company) => (
-                  <option key={company} value={company}>
-                    {company}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            {/* Filter Toggle Button (Mobile) */}
             <button
-              onClick={() => setShowFilters(!showFilters)}
-              className="lg:hidden flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-secondary hover:bg-accent transition-colors"
+              type="submit"
+              className="px-6 py-3.5 rounded-xl gradient-bg text-white font-medium hover:opacity-90 transition-opacity"
             >
-              <SlidersHorizontal className="w-5 h-5" />
-              <span>Filters</span>
-              {hasActiveFilters && (
-                <span className="w-2 h-2 rounded-full bg-purple-500" />
-              )}
+              Search
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowFilters(!showFilters)}
+              className="px-4 py-3.5 rounded-xl bg-secondary border border-border hover:bg-accent transition-colors flex items-center gap-2"
+            >
+              <Filter className="w-5 h-5" />
+              <span className="sm:hidden">Filters</span>
             </button>
           </div>
+        </form>
 
-          {/* Mobile Filters Panel */}
-          {showFilters && (
-            <div className="lg:hidden mt-4 pt-4 border-t border-border animate-fade-in">
-              <div className="flex items-center gap-3 bg-background rounded-xl px-4 py-3">
-                <select
-                  value={companyFilter}
-                  onChange={(e) => setCompanyFilter(e.target.value)}
-                  className="flex-1 bg-transparent outline-none text-foreground cursor-pointer"
-                >
-                  <option value="">All Companies</option>
-                  {companies.map((company) => (
-                    <option key={company} value={company}>
-                      {company}
-                    </option>
-                  ))}
-                </select>
+        {/* Filters Panel */}
+        {showFilters && (
+          <div className="glass rounded-2xl p-6 mb-6 animate-fade-in">
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="font-semibold">Filters</h3>
+              <button
+                onClick={clearFilters}
+                className="text-sm text-muted-foreground hover:text-foreground"
+              >
+                Clear all
+              </button>
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium mb-3">Source</label>
+              <div className="flex flex-wrap gap-2">
+                {sources.map((source) => (
+                  <button
+                    key={source}
+                    onClick={() => toggleSource(source)}
+                    className={`px-3 py-1.5 rounded-lg text-sm transition-colors capitalize ${
+                      selectedSources.includes(source)
+                        ? "gradient-bg text-white"
+                        : "bg-secondary hover:bg-accent"
+                    }`}
+                  >
+                    {sourceEmoji[source]} {source}
+                  </button>
+                ))}
               </div>
             </div>
-          )}
-        </div>
 
-        {/* Active Filters & Results Count */}
-        <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
-          <div className="flex items-center gap-2">
-            <span className="text-muted-foreground">
-              Showing{" "}
-              <span className="text-foreground font-medium">
-                {filteredInternships.length}
-              </span>{" "}
-              internships
-            </span>
+            <div className="mt-6 flex justify-end">
+              <button
+                onClick={applyFilters}
+                className="px-6 py-2.5 rounded-xl gradient-bg text-white font-medium hover:opacity-90 transition-opacity"
+              >
+                Apply Filters
+              </button>
+            </div>
           </div>
+        )}
 
-          {hasActiveFilters && (
-            <button
-              onClick={clearFilters}
-              className="flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors"
-            >
-              <X className="w-4 h-4" />
-              Clear all filters
-            </button>
-          )}
-        </div>
-
-        {/* Internship Listings */}
-        {filteredInternships.length > 0 ? (
-          <div className="grid gap-6">
-            {filteredInternships.map((job) => (
-              <JobCard key={job.id} job={job} />
+        {/* Active Filters */}
+        {selectedSources.length > 0 && (
+          <div className="flex flex-wrap gap-2 mb-6">
+            {selectedSources.map((source) => (
+              <span
+                key={source}
+                className="flex items-center gap-1 px-3 py-1 rounded-full bg-pink-500/20 text-pink-400 text-sm capitalize"
+              >
+                {source}
+                <button onClick={() => toggleSource(source)}>
+                  <X className="w-3 h-3" />
+                </button>
+              </span>
             ))}
           </div>
-        ) : (
-          <div className="text-center py-16">
-            <div className="text-6xl mb-4">🎓</div>
+        )}
+
+        {/* Error Message */}
+        {error && (
+          <div className="mb-6 p-4 rounded-xl bg-red-500/10 border border-red-500/20 text-red-400 text-center">
+            {error}
+            <button
+              onClick={fetchInternships}
+              className="ml-4 underline hover:no-underline"
+            >
+              Retry
+            </button>
+          </div>
+        )}
+
+        {/* Loading */}
+        {isLoading && (
+          <div className="flex items-center justify-center py-20">
+            <Loader2 className="w-8 h-8 animate-spin text-purple-500" />
+          </div>
+        )}
+
+        {/* Internships List */}
+        {!isLoading && internships.length === 0 && (
+          <div className="text-center py-20">
+            <GraduationCap className="w-16 h-16 mx-auto text-muted-foreground mb-4" />
             <h3 className="text-xl font-semibold mb-2">No internships found</h3>
             <p className="text-muted-foreground mb-4">
-              Try adjusting your search or filters to find what you&apos;re looking
-              for.
+              Try adjusting your filters or check back later for new listings.
             </p>
             <button
-              onClick={clearFilters}
-              className="px-6 py-2 rounded-lg gradient-bg text-white font-medium hover:opacity-90 transition-opacity"
+              onClick={() => {
+                clearFilters();
+                fetchInternships();
+              }}
+              className="flex items-center gap-2 mx-auto px-4 py-2 rounded-lg bg-secondary hover:bg-accent transition-colors"
             >
-              Clear Filters
+              <RefreshCw className="w-4 h-4" />
+              Clear filters & refresh
+            </button>
+          </div>
+        )}
+
+        {!isLoading && internships.length > 0 && (
+          <div className="space-y-4">
+            {internships.map((job) => (
+              <a
+                key={job.id}
+                href={job.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="block glass rounded-2xl p-6 hover:border-purple-500/50 transition-all group"
+              >
+                <div className="flex flex-col sm:flex-row gap-4">
+                  <div className="w-14 h-14 rounded-xl bg-secondary flex items-center justify-center text-2xl flex-shrink-0">
+                    {job.logo || sourceEmoji[job.source] || "🎓"}
+                  </div>
+
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-start justify-between gap-4">
+                      <div>
+                        <h3 className="text-lg font-semibold group-hover:text-purple-400 transition-colors">
+                          {job.title}
+                        </h3>
+                        <p className="text-muted-foreground">{job.company}</p>
+                      </div>
+                      <span className="text-xs text-muted-foreground whitespace-nowrap">
+                        {getTimeAgo(job.postedAt)}
+                      </span>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-3 mt-3">
+                      <span className="flex items-center gap-1 text-sm text-muted-foreground">
+                        <MapPin className="w-4 h-4" />
+                        {job.location}
+                      </span>
+                      {job.salary && (
+                        <span className="text-sm text-green-400">{job.salary}</span>
+                      )}
+                      {job.description && (
+                        <span className="text-sm text-muted-foreground">{job.description}</span>
+                      )}
+                      <span className="px-2 py-0.5 rounded-full bg-purple-500/20 text-purple-400 text-xs capitalize">
+                        {job.source}
+                      </span>
+                    </div>
+
+                    {job.skills.length > 0 && (
+                      <div className="flex flex-wrap gap-2 mt-3">
+                        {job.skills.slice(0, 4).map((skill, i) => (
+                          <span
+                            key={i}
+                            className="px-2 py-0.5 rounded-full bg-accent text-xs"
+                          >
+                            {skill}
+                          </span>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </a>
+            ))}
+          </div>
+        )}
+
+        {/* Pagination */}
+        {!isLoading && totalPages > 1 && (
+          <div className="flex items-center justify-center gap-4 mt-8">
+            <button
+              onClick={() => setPage((p) => Math.max(1, p - 1))}
+              disabled={page === 1}
+              className="px-4 py-2 rounded-lg bg-secondary hover:bg-accent transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              Previous
+            </button>
+            <span className="text-muted-foreground">
+              Page {page} of {totalPages}
+            </span>
+            <button
+              onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+              disabled={page === totalPages}
+              className="px-4 py-2 rounded-lg bg-secondary hover:bg-accent transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              Next
             </button>
           </div>
         )}

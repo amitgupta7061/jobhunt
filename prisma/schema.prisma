@@ -38,11 +38,35 @@ model Otp {
   code      String
   userId    String
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  type      String   @default("verification") // verification, login, reset
+  type      String   @default("verification")
   expiresAt DateTime
   used      Boolean  @default(false)
   createdAt DateTime @default(now())
 
   @@index([userId])
   @@index([code, userId])
+}
+
+model Job {
+  id          String   @id @default(cuid())
+  title       String
+  company     String
+  location    String
+  type        String   // Full-time, Part-time, Internship, Contract, Remote
+  salary      String?
+  description String?
+  url         String   @unique
+  source      String   // internshala, indeed, linkedin, naukri
+  logo        String?
+  skills      String[]
+  experience  String?
+  postedAt    DateTime
+  scrapedAt   DateTime @default(now())
+  expiresAt   DateTime // Auto-delete after this time
+
+  @@index([source])
+  @@index([type])
+  @@index([location])
+  @@index([postedAt])
+  @@index([expiresAt])
 }
